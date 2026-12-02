@@ -2,18 +2,9 @@
  *
  * DequantizeLinear node.
  *
- * Normal ONNX path:
+ * ONNX semantics for every supported input type:
  *   y = (x - x_zero_point) * x_scale
  *
- * Accumulator path used by modified QGemm/QLinearConv:
- *   x       = raw int32 accumulator
- *   x_scale = accumulator scale, already rewritten by the producer to
- *             a_scale * b_scale or x_scale * w_scale
- *   y       = (float)x * x_scale
- *
- * In the accumulator path x_zero_point is intentionally ignored. A raw int32
- * accumulator has zero-point 0, while the ONNX graph may still pass the old
- * uint8 output zero-point from the original quantized operator.
  */
 
 #pragma once
@@ -81,7 +72,7 @@ void DequantizeLinear::resolve(void)
 		axis += x->data_dim.size();
 	}
 
-	if (axis < 0 || axis >= (int)x->data_dim.size()) {
+	if (x_scale->data_num_elem() > 1 && (axis < 0 || axis >= (int)x->data_dim.size())) {
 		ERROR("DequantizeLinear axis out of range");
 	}
 
@@ -112,9 +103,6 @@ void DequantizeLinear::print(std::ostream& dst) const
 		(get_number_of_inputs() == 3 && get_input_tensor(2)) ?
 		get_input_tensor(2) : nullptr;
 
-	const bool x_is_int32_accumulator =
-		x->data_type == onnx::TensorProto_DataType_INT32;
-
 	std::string index;
 
 	for (unsigned loop_axis = 0; loop_axis < x->rank(); loop_axis++) {
@@ -133,17 +121,7 @@ void DequantizeLinear::print(std::ostream& dst) const
 
 	INDT_1 << "{" << std::endl;
 
-	if (x_is_int32_accumulator) {
-		/*
-		 * Modified QGemm/QLinearConv return a raw int32 accumulator.
-		 * Its zero point is exactly 0. The producer has rewritten x_scale
-		 * to the accumulator-domain scale, so do not subtract the stale
-		 * ONNX y_zero_point input here.
-		 */
-		INDT_2 << "y" << index << " = ((float)x" << index
-		       << ") * x_scale" << scale_index << ";" << std::endl;
-	}
-	else {
+	{
 		INDT_2 << "y" << index << " = ((float)x" << index;
 
 		if (x_zero_point) {

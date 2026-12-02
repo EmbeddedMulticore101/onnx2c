@@ -92,14 +92,7 @@ class Elementwise : public Node {
 			// TODO: check ONNX rules for handling division by zero
 			operation = [](const std::string& x) { return "1/" + x + ";"; };
 		else if (op == "Round") {
-			// NB: this is incorrect.
-			// ONNX specifies "round towards nearest EVEN integer" (i.e. both
-			// 1.5 and 2.5 round to 2.0 !?!).
-			// If this breaks your model, and you find this comment when debugging,
-			// please file an improvement suggestion to ONNX. Or fix this with
-			// something clean that does what ONNX wants.
-			LOG(WARNING) << "Round operand implementation is not strictly conformant" << std::endl;
-			operation = [this](const std::string& x) { return math_func("round") + "(" + x + ");"; };
+			operation = [this](const std::string& x) { return math_func("nearbyint") + "(" + x + ");"; };
 		}
 		else if (op == "Selu") {
 			alpha = 1.67326319217681884765625f;

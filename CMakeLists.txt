@@ -69,9 +69,15 @@ target_compile_options(onnx2c
 	)
 target_link_libraries(onnx2c onnx2c_lib ${Protobuf_LIBRARIES} timestamp)
 
-enable_testing()
-add_subdirectory(test)
+option(ONNX2C_BUILD_TESTS "Build the ONNX operator test suite" ON)
+if(ONNX2C_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(test)
+endif()
 
 # The Google Benchmark library-subrepo
 option(BENCHMARK_ENABLE_TESTING "Tests for the 'benchmark' subrepo" OFF)
-add_subdirectory(benchmark)
+option(ONNX2C_BUILD_BENCHMARKS "Build Google Benchmark" ON)
+if(ONNX2C_BUILD_BENCHMARKS)
+    add_subdirectory(benchmark)
+endif()

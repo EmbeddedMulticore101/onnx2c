@@ -41,24 +41,22 @@ class DynamicQuantizeLinear : public Node {
 		INDT_1 << "}" << std::endl;
 
 		// TODO: assert output is uint8. Reading between the lines says this will change in the future
-		INDT_1 << "*y_scale_ = (max-min)/255;" << std::endl;
+		INDT_1 << "*y_scale_ = max == min ? 1.0f : (max-min)/255.0f;" << std::endl;
 
 		INDT_1 << "float fl_zero_point = (0 - min) / *y_scale;" << std::endl;
 		// specs say:
 		// y_zero_point = cast(round(saturate(itermediate_zero_point)))
 		// Where saturates to output type limits (i.e. 0,255)
-		// "rounding to nearest ties to even" I don't understand this:
-		//  1.5 rounds to 2.0? and 2.5 rounds to 2.0 too?? is there such a mode?
-		// round() should be good enough
+		// nearbyintf implements the required ties-to-even rounding.
 		INDT_1 << "fl_zero_point = fl_zero_point < 0 ? 0 : fl_zero_point;" << std::endl;
 		INDT_1 << "fl_zero_point = fl_zero_point > 255 ? 255 : fl_zero_point;" << std::endl;
-		INDT_1 << "*y_zero_point_ = round(fl_zero_point);" << std::endl;
+		INDT_1 << "*y_zero_point_ = nearbyintf(fl_zero_point);" << std::endl;
 
 		INDT_1 << "for (int i=0; i<" << n_el << "; i++ ) {" << std::endl;
-		INDT_2 << "float scaled = in_data[i]/ *y_scale + *y_zero_point;" << std::endl;
+		INDT_2 << "float scaled = nearbyintf(in_data[i]/ *y_scale) + *y_zero_point;" << std::endl;
 		INDT_2 << "scaled = scaled < 0 ? 0 : scaled;" << std::endl;
 		INDT_2 << "scaled = scaled > 255 ? 255 : scaled;" << std::endl;
-		INDT_2 << "out_data[i] = round(scaled);" << std::endl;
+		INDT_2 << "out_data[i] = (uint8_t)scaled;" << std::endl;
 		INDT_1 << "}" << std::endl;
 	}
 

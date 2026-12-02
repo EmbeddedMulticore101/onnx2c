@@ -36,9 +36,10 @@ class QLinearMatMul : public AbstractMatMul {
 	{
 		std::string float_dtype = get_input_tensor(1)->data_type_str();
 		INDT_3 << float_dtype << " scale = (" << float_dtype << ") (a_scale[0] * b_scale[0]) / y_scale[0];" << std::endl;
-		INDT_3 << "double scaled = ((double) x) * (double) scale;" << std::endl;
-		INDT_3 << "scaled = scaled + (double) y_zero_point[0];" << std::endl;
-		INDT_3 << y_idx << " = (" << get_output_tensor(0)->data_type_str() << ") (int32_t) round(scaled);" << std::endl;
+		INDT_3 << "float scaled = nearbyintf((float)x * scale) + (float)y_zero_point[0];" << std::endl;
+		auto [lower, upper] = get_output_tensor(0)->get_type_bounds();
+		INDT_3 << y_idx << " = (" << get_output_tensor(0)->data_type_str()
+		       << ")MIN(MAX(scaled, " << lower << "), " << upper << ");" << std::endl;
 	}
 
 	void name_scalar_input(unsigned input_no, std::string name)

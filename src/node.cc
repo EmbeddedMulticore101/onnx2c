@@ -175,17 +175,16 @@ unsigned Node::get_number_of_outputs(void) const
 
 bool Node::replace_input(Tensor* old, Tensor* replacement)
 {
-
+	bool replaced = false;
 	for (auto& p : input_params) {
 		if (std::get<0>(p) == old) {
 			LOG(DEBUG) << "Did replacement" << std::endl;
 			std::get<0>(p) = replacement;
-			return true;
+			replaced = true;
 		}
 	}
 
-	LOG(DEBUG) << "No replacement" << std::endl;
-	return false;
+	return replaced;
 }
 
 std::string Node::math_func(std::string name) const

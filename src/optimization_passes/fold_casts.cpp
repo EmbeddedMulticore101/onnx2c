@@ -33,6 +33,11 @@ void Graph::fold_casts(void)
 		assert(n->get_number_of_inputs() == 1);
 		Tensor *input_tensor = n->get_input_tensor(0);
 		Tensor *output_tensor = n->get_output_tensor(0);
+		// Changing the producer's output type can change its arithmetic
+		// (for example MatMulInteger would accumulate in float). Only fold
+		// redundant casts; real conversions must remain explicit.
+		if (input_tensor->data_type != output_tensor->data_type)
+			continue;
 		if( input_tensor->consumers.size() != 1 ) {
 			LOG(DEBUG) << "  skipping. Input tensor has other users."<< std::endl;
 			continue;
@@ -63,11 +68,15 @@ void Graph::fold_casts(void)
 			if( !replaced ) {
 				LOG(FATAL) << output_tensor->name << " was not replaced" << std::endl;
 			}
-			else {
-				std::erase(tensors, output_tensor);
-				delete output_tensor;
-			}
+			else if (std::find(input_tensor->consumers.begin(), input_tensor->consumers.end(), cn)
+			         == input_tensor->consumers.end())
+				input_tensor->consumers.push_back(cn);
 		}
+		// Keep lifetime analysis consistent with the rewired graph. In
+		// particular it must not retain the Cast node about to be deleted.
+		std::erase(input_tensor->consumers, n);
+		std::erase(tensors, output_tensor);
+		delete output_tensor;
 
 		// Mark the now orphaned Cast node for removal
 		removed_nodes.push_back(n);

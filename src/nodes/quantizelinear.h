@@ -90,8 +90,8 @@ void QuantizeLinear::print(std::ostream& dst) const
 
 	INDT_1 << "{" << std::endl;
 	// Transform
-	// We assume that roundf rounds .5 to nearest even
-	INDT_2 << "int t = (int)roundf(x" << index << " / y_scale" << param_index << ")";
+	// ONNX requires ties to even. roundf instead rounds ties away from zero.
+	INDT_2 << "float t = nearbyintf(x" << index << " / y_scale" << param_index << ")";
 	if (get_number_of_inputs() == 3) {
 		dst << " + (int)y_zero_point" << param_index;
 	}
